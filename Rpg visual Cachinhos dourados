@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐻 A Aventura de Cachinhos Dourados 👧</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --cor-fundo-pagina: #f0e8d9;
+            --cor-fundo-container: #fdf6e3;
+            --cor-texto: #5d4037;
+            --cor-borda: #d4c8b0;
+            --cor-botao: #8b5a2b;
+            --cor-botao-hover: #6a4520;
+            --sombra: 0 4px B5px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Merriweather', serif;
+            background-color: var(--cor-fundo-pagina);
+            color: var(--cor-texto);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #game-container {
+            background-color: var(--cor-fundo-container);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: var(--sombra);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            border: 1px solid var(--cor-borda);
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        #scene-image {
+            font-size: 6rem;
+            margin-bottom: 20px;
+            line-height: 1;
+        }
+
+        #story-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        #story-text {
+            margin-bottom: 30px;
+            line-height: 1.7;
+            font-size: 1.1rem;
+            min-height: 100px;
+        }
+
+        #choices-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .choice-button {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--cor-botao);
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            font-family: 'Merriweather', serif;
+            font-weight: 700;
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+
+        .choice-button:hover {
+            background-color: var(--cor-botao-hover);
+            transform: scale(1.03);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="scene-image"></div>
+        <h1 id="story-title"></h1>
+        <p id="story-text"></p>
+        <div id="choices-container"></div>
+    </div>
+
+    <script>
+        // --- ELEMENTOS DO JOGO ---
+        const gameContainer = document.getElementById('game-container');
+        const sceneImageElement = document.getElementById('scene-image');
+        const storyTitleElement = document.getElementById('story-title');
+        const storyTextElement = document.getElementById('story-text');
+        const choicesContainer = document.getElementById('choices-container');
+
+        // --- ESTADO DA CENA (para lembrar o que já foi tentado) ---
+        let sceneState = {};
+
+        function resetSceneState() {
+            sceneState = {
+                porridge: { triedBig: false, triedMedium: false },
+                chair: { triedBig: false, triedMedium: false },
+                bed: { triedBig: false, triedMedium: false }
+            };
+        }
+
+        // --- NÓS DA HISTÓRIA (O CORAÇÃO DO RPG) ---
+        const storyNodes = {
+            start: {
+                image: '🌲',
+                title: 'Um Passeio na Floresta',
+                text: 'Cachinhos Dourados se perde durante seu passeio pela floresta. Após muito andar, ela avista uma cabana charmosa e aconchegante.',
+                choices: [
+                    { text: 'Bater na porta educadamente', nextNode: 'knock' },
+                    { text: 'Tentar a maçaneta, curiosa', nextNode: 'enter' }
+                ]
+            },
+            knock: {
+                image: '🚪',
+                title: 'Ninguém em Casa?',
+                text: 'Ela bate na porta, mas o único som é o eco na floresta silenciosa. Ninguém responde.',
+                choices: [
+                    { text: 'Ir embora e procurar outro caminho', nextNode: 'end_go_home' },
+                    { text: 'Espiar pela janela', nextNode: 'peek' }
+                ]
+            },
+            peek: {
+                image: '👀',
+                title: 'Uma Espiada Curiosa',
+                text: 'Pela janela, ela vê uma mesa posta com três tigelas de mingau fumegante. A casa parece vazia. A barriga dela ronca.',
+                choices: [
+                    { text: 'Entrar para investigar', nextNode: 'porridge_room' },
+                    { text: 'Resistir à tentação e ir embora', nextNode: 'end_go_home' }
+                ]
+            },
+            enter: {
+                image: '🏠',
+                title: 'A Porta se Abre',
+                text: 'Com um giro suave, a maçaneta cede e a porta se abre. O cheiro delicioso de mingau fresco inunda o ar.',
+                choices: [
+                    { text: 'Ir até a mesa, faminta', nextNode: 'porridge_room' },
+                    { text: 'Sentir um calafrio e decidir sair', nextNode: 'end_go_home_scared' }
+                ]
+            },
+            porridge_room: {
+                image: '🥣',
+                title: 'As Três Tigelas',
+                text: 'Na mesa, três tigelas de mingau a aguardam. Uma grande, uma média e uma pequena. Qual ela deveria provar?',
+                puzzle: 'porridge',
+                options: {
+                    big: 'Provar a tigela grande',
+                    medium: 'Provar a tigela média',
+                    small: 'Provar a tigela pequena'
+                },
+                feedback: {
+                    big: 'Ela mal consegue tocar a colher na boca. "Ai! Muito quente!", ela sussurra.',
+                    medium: 'Ela faz uma careta. "Brrr! Muito frio!"'
+                },
+                success: {
+                    text: 'O mingau da tigela pequena não estava nem quente, nem frio. Estava perfeito! Ela comeu tudo. Satisfeita, ela procura um lugar para descansar.',
+                    nextNode: 'chair_room'
+                }
+            },
+            chair_room: {
+                image: '🪑',
+                title: 'As Três Cadeiras',
+                text: 'Na sala, ela vê três cadeiras de madeira. Uma grande, uma média e uma pequena. Qual ela deveria experimentar?',
+                puzzle: 'chair',
+                options: {
+                    big: 'Tentar a cadeira grande',
+                    medium: 'Tentar a cadeira média',
+                    small: 'Tentar a cadeira pequena'
+                },
+                feedback: {
+                    big: 'É muito difícil de subir e o assento é duro como pedra. "Nada confortável!", reclama.',
+                    medium: 'A cadeira é muito mole e sem graça. Ela se levanta, entediada.'
+                },
+                success: {
+                    text: 'Assim que se sentou na pequena cadeira, ela se partiu em pedaços com um barulho alto! Assustada, ela decide que é melhor se esconder.',
+                    nextNode: 'bed_room'
+                }
+            },
+            bed_room: {
+                image: '🛌',
+                title: 'O Quarto dos Ursos',
+                text: 'No andar de cima, ela encontra um quarto com três camas. Exausta, ela quer apenas um lugar para cochilar.',
+                puzzle: 'bed',
+                options: {
+                    big: 'Deitar na cama grande',
+                    medium: 'Deitar na cama média',
+                    small: 'Deitar na cama pequena'
+                },
+                feedback: {
+                    big: 'O colchão é muito alto e duro. Ela rola para o lado, desconfortável.',
+                    medium: 'Ela afunda na cama, que é mole demais. "Não consigo relaxar aqui!", pensa.'
+                },
+                success: {
+                    text: 'A cama pequena era incrivelmente confortável. Cachinhos Dourados boceja, fecha os olhos e, em instantes, adormece profundamente.',
+                    nextNode: 'bears_return'
+                }
+            },
+            bears_return: {
+                image: '🐻🐻🐻',
+                title: 'Os Donos da Casa Chegaram',
+                text: 'Não muito tempo depois, a família de Três Ursos retorna de seu passeio. Papai Urso, Mamãe Ursa e o Pequeno Urso entram em sua casa.',
+                choices: [
+                    { text: 'A família percebe algo errado...', nextNode: 'bears_discover' }
+                ]
+            },
+            bears_discover: {
+                image: '⁉️',
+                title: 'Sinais de Invasão',
+                text: '"Alguém comeu o meu mingau!", choramingou o Pequeno Urso. "Alguém quebrou a minha cadeira!", ele gritou. Desconfiados, eles sobem as escadas.',
+                choices: [
+                    { text: 'Os ursos entram no quarto...', nextNode: 'bears_find_her' }
+                ]
+            },
+            bears_find_her: {
+                image: '😲',
+                title: 'Descoberta!',
+                text: '"Alguém está dormindo na minha cama!", guinchou o Pequeno Urso. Com o barulho, Cachinhos Dourados acorda e vê três ursos encarando-a!',
+                choices: [
+                    { text: 'Pular pela janela e fugir', nextNode: 'end_escape' },
+                    { text: 'Tentar pedir desculpas', nextNode: 'end_apologize' }
+                ]
+            },
+            end_escape: {
+                image: '🏃‍♀️',
+                title: 'Fim: A Fuga',
+                text: 'Sem pensar duas vezes, ela salta da cama, corre para a janela aberta e pula para a segurança da floresta. Ela aprendeu a nunca mais entrar na casa de estranhos.',
+                choices: [
+                    { text: 'Jogar Novamente', nextNode: 'start' }
+                ]
+            },
+            end_apologize: {
+                image: '🥺',
+                title: 'Fim: O Pedido de Desculpas',
+                text: 'Apavorada, ela pede desculpas. Vendo seu arrependimento, os ursos a advertem severamente antes de mandá-la embora. Ela aprendeu a lição.',
+                choices: [
+                    { text: 'Jogar Novamente', nextNode: 'start' }
+                ]
+            },
+            end_go_home: {
+                image: '🚶‍♀️',
+                title: 'Fim: O Caminho Seguro',
+                text: 'Cachinhos Dourados decide que a curiosidade não vale o risco. Ela dá meia-volta e, eventualmente, encontra o caminho de volta para casa.',
+                choices: [
+                    { text: 'Jogar Novamente', nextNode: 'start' }
+                ]
+            },
+            end_go_home_scared: {
+                image: '😨',
+                title: 'Fim: Um Susto Saudável',
+                text: 'Um sentimento ruim toma conta dela. Ela recua, fecha a porta e corre de volta para a floresta, feliz por ter escutado sua intuição.',
+                choices: [
+                    { text: 'Jogar Novamente', nextNode: 'start' }
+                ]
+            }
+        };
+
+        // --- FUNÇÕES DO JOGO ---
+
+        // Esta função é chamada quando o jogador faz uma escolha em um "quebra-cabeça" (mingau, cadeira, cama)
+        function makePuzzleChoice(puzzleKey, choice) {
+            const node = storyNodes[puzzleKey + '_room'];
+            const state = sceneState[puzzleKey];
+
+            // Se for a escolha certa ('small')
+            if (choice === 'small') {
+                // Atualiza o texto com a mensagem de sucesso e avança para o próximo nó
+                storyTextElement.textContent = node.success.text;
+                choicesContainer.innerHTML = '';
+                const continueButton = document.createElement('button');
+                continueButton.textContent = 'Continuar...';
+                continueButton.className = 'choice-button';
+                continueButton.onclick = () => showStoryNode(node.success.nextNode);
+                choicesContainer.appendChild(continueButton);
+                return;
+            }
+
+            // Se for uma escolha "errada"
+            state['tried' + choice.charAt(0).toUpperCase() + choice.slice(1)] = true; // Marca como 'tentado'
+            const feedbackText = node.feedback[choice];
+            showStoryNode(puzzleKey + '_room', feedbackText); // Recarrega a cena com o feedback
+        }
+
+        // Esta função principal renderiza o estado atual da história
+        function showStoryNode(nodeId, feedback = '') {
+            const node = storyNodes[nodeId];
+            
+            gameContainer.style.opacity = '0'; // Começa o fade out
+
+            setTimeout(() => {
+                // Atualiza o conteúdo
+                sceneImageElement.textContent = node.image;
+                storyTitleElement.textContent = node.title;
+                storyTextElement.textContent = feedback ? `${feedback} ${node.text}` : node.text;
+
+                choicesContainer.innerHTML = ''; // Limpa botões antigos
+
+                // Verifica se é um nó de quebra-cabeça
+                if (node.puzzle) {
+                    const puzzleKey = node.puzzle;
+                    const state = sceneState[puzzleKey];
+                    
+                    // Adiciona as opções que ainda não foram tentadas
+                    if (!state.triedBig) {
+                        const button = document.createElement('button');
+                        button.textContent = node.options.big;
+                        button.className = 'choice-button';
+                        button.onclick = () => makePuzzleChoice(puzzleKey, 'big');
+                        choicesContainer.appendChild(button);
+                    }
+                    if (!state.triedMedium) {
+                        const button = document.createElement('button');
+                        button.textContent = node.options.medium;
+                        button.className = 'choice-button';
+                        button.onclick = () => makePuzzleChoice(puzzleKey, 'medium');
+                        choicesContainer.appendChild(button);
+                    }
+                    // A opção "pequena" está sempre disponível
+                    const button = document.createElement('button');
+                    button.textContent = node.options.small;
+                    button.className = 'choice-button';
+                    button.onclick = () => makePuzzleChoice(puzzleKey, 'small');
+                    choicesContainer.appendChild(button);
+
+                } else { // Se for um nó de história normal
+                    node.choices.forEach(choice => {
+                        const button = document.createElement('button');
+                        button.textContent = choice.text;
+                        button.className = 'choice-button';
+                        button.onclick = () => showStoryNode(choice.nextNode);
+                        choicesContainer.appendChild(button);
+                    });
+                }
+
+                gameContainer.style.opacity = '1'; // Termina o fade in
+            }, 300); // Tempo para a animação
+        }
+
+        // --- INICIALIZAÇÃO DO JOGO ---
+        function startGame() {
+            resetSceneState();
+            showStoryNode('start');
+        }
+
+        // Começa o jogo quando a página carrega
+        startGame();
+
+    </script>
+
+</body>
+</html>
